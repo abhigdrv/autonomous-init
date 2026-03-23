@@ -1,10 +1,10 @@
 {
   "name": "autonomous-init",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "description": "CLI to initialize an autonomous AI OS project structure with CLAUDE.md and .ai/ modes",
   "main": "index.js",
   "bin": {
-    "autonomous-init": "./index.js"
+    "autonomous-init": "index.js"
   },
   "files": [
     "index.js",

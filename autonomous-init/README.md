@@ -4,11 +4,22 @@ CLI to initialize an autonomous AI OS project structure with `CLAUDE.md` and `.a
 
 ## Usage
 
+**Option A — No install (run once with npx):**
 ```bash
 npx autonomous-init
+npx autonomous-init --help
+npx autonomous-init --dry-run
 ```
 
-No installation required.
+**Option B — Install globally (use `autonomous-init` command directly):**
+```bash
+npm install -g autonomous-init
+
+# Then use the command anywhere:
+autonomous-init
+autonomous-init --help
+autonomous-init --dry-run
+```
 
 ## What it creates
 
