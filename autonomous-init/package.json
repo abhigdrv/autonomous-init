@@ -1,0 +1,26 @@
+{
+  "name": "autonomous-init",
+  "version": "1.0.0",
+  "description": "CLI to initialize an autonomous AI OS project structure with CLAUDE.md and .ai/ modes",
+  "main": "index.js",
+  "bin": {
+    "autonomous-init": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=14"
+  },
+  "keywords": [
+    "claude",
+    "ai",
+    "autonomous",
+    "init",
+    "claude-code",
+    "ai-os",
+    "llm"
+  ],
+  "license": "MIT"
+}
