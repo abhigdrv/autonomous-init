@@ -120,7 +120,8 @@ function showHelp() {
 ${c.bold('autonomous-init')} v${VERSION}
 
 ${c.bold('Usage:')}
-  npx autonomous-init [options]
+  npx autonomous-init [init] [options]   # scaffold (default)
+  npx autonomous-init upgrade [--fix-gitignore] [--dry-run]
 
 ${c.bold('Options:')}
   ${c.cyan('--help,    -h')}   Show this help message
@@ -155,6 +156,35 @@ function showModes() {
   console.log();
 }
 
+function fixGitignore({ dryRun }) {
+  const gitignorePath = path.resolve(process.cwd(), '.gitignore');
+  if (!fs.existsSync(gitignorePath)) return;
+  const lines = fs.readFileSync(gitignorePath, 'utf8').split('\n');
+  const kept = lines.filter(line => !LEGACY_GITIGNORE_ENTRIES.includes(line.trim()));
+  if (kept.length === lines.length) return;
+  if (dryRun) {
+    console.log(`  ${c.cyan('[update]')} .gitignore — remove legacy: ${LEGACY_GITIGNORE_ENTRIES.join(', ')}`);
+    return;
+  }
+  fs.writeFileSync(gitignorePath, kept.join('\n'), 'utf8');
+  console.log(c.green('✓ updated') + ': .gitignore — removed legacy entries (knowledge in .ai/ is now committed)');
+}
+
+function upgrade({ dryRun, fixGitignoreFlag }) {
+  console.log(`\n${c.bold('Upgrading to autonomous-init v2')} ${c.gray('(existing files are never overwritten)')}\n`);
+  for (const t of collectTemplates()) {
+    writeFile(t.dest, fs.readFileSync(t.src, 'utf8'), { force: false, dryRun });
+  }
+  if (fixGitignoreFlag) fixGitignore({ dryRun });
+  updateGitignore({ dryRun });
+  makeScriptsExecutable({ dryRun });
+  if (!dryRun) {
+    console.log(`\n${c.green(c.bold('Upgrade done.'))}`);
+    console.log(c.gray('  If .ai/ was previously gitignored, run with --fix-gitignore and commit .ai/ —'));
+    console.log(c.gray('  knowledge must be versioned. Then run a learner-mode session to build cards.\n'));
+  }
+}
+
 function init({ force, dryRun }) {
   if (dryRun) {
     console.log(`\n${c.bold('Dry run — no files will be written:')}\n`);
@@ -184,6 +214,7 @@ function init({ force, dryRun }) {
 // ─── Arg parsing ──────────────────────────────────────────────────────────────
 const args = process.argv.slice(2);
 const has = (...flags) => flags.some(f => args.includes(f));
+const command = args.find(a => !a.startsWith('-')) || 'init';
 
 if (has('--help', '-h')) {
   showHelp();
@@ -191,6 +222,8 @@ if (has('--help', '-h')) {
   showVersion();
 } else if (has('--modes')) {
   showModes();
+} else if (command === 'upgrade') {
+  upgrade({ dryRun: has('--dry-run'), fixGitignoreFlag: has('--fix-gitignore') });
 } else {
   init({
     force:  has('--force', '-f'),

@@ -187,6 +187,36 @@ test('learn-status.sh reports card count and last learn', () => {
   assert.ok(out.includes('last learn: never'), out);
 });
 
+test('upgrade adds missing v2 files without touching existing ones', () => {
+  const dir = tmpdir();
+  run([], dir);
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), 'USER EDIT');
+  fs.unlinkSync(path.join(dir, '.ai/index.md')); // simulate v1 project
+  const out = run(['upgrade'], dir);
+  assert.ok(fs.existsSync(path.join(dir, '.ai/index.md')), 'upgrade must add missing files');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), 'USER EDIT', 'upgrade must never overwrite');
+  assert.ok(out.toLowerCase().includes('upgrade'), out);
+});
+
+test('upgrade --fix-gitignore removes legacy entries, keeps others', () => {
+  const dir = tmpdir();
+  fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules/\n.ai/\nCLAUDE.md\n.claudeignore\n');
+  run(['upgrade', '--fix-gitignore'], dir);
+  const lines = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8').split('\n').map(l => l.trim());
+  assert.ok(lines.includes('node_modules/'), 'must keep unrelated entries');
+  assert.ok(!lines.includes('.ai/'), 'must remove .ai/');
+  assert.ok(!lines.includes('CLAUDE.md'), 'must remove CLAUDE.md');
+  assert.ok(!lines.includes('.claudeignore'), 'must remove .claudeignore');
+  assert.ok(lines.includes('.ai/state/active_context.md'), 'must add machine-local entries');
+});
+
+test('upgrade with no .ai/ behaves as init', () => {
+  const dir = tmpdir();
+  run(['upgrade'], dir);
+  assert.ok(fs.existsSync(path.join(dir, '.ai/index.md')));
+  assert.ok(fs.existsSync(path.join(dir, 'CLAUDE.md')));
+});
+
 // ── Summary ──────────────────────────────────────────────────────────────────
 console.log(`\n${count - failures}/${count} passed`);
 if (failures) process.exit(1);
