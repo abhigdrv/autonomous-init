@@ -44,6 +44,7 @@ const MODES = [
   'reviewer',
   'debugger',
   'planner',
+  'learner',
 ];
 
 // Machine-local state only. Everything else under .ai/ is knowledge and MUST be committed.
@@ -149,6 +150,7 @@ function showModes() {
     reviewer:  'Code review and quality checks',
     debugger:  'Systematic bug hunting and root cause analysis',
     planner:   'Breaking tasks into steps and implementation plans',
+    learner:   'Codebase knowledge building and maintenance',
   };
   for (const mode of MODES) {
     console.log(`  ${c.cyan(mode.padEnd(12))} ${descriptions[mode]}`);
@@ -196,7 +198,7 @@ function init({ force, dryRun }) {
     writeFile(t.dest, fs.readFileSync(t.src, 'utf8'), { force, dryRun });
   }
 
-  updateGitignore({ force, dryRun });
+  updateGitignore({ dryRun });
   makeScriptsExecutable({ dryRun });
 
   if (!dryRun) {

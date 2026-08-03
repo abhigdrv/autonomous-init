@@ -30,7 +30,7 @@ declare -A MAPPED
 for card in "$CARDS"/*.md; do
   [ -e "$card" ] || continue
   case "$card" in */_map.md) continue ;; esac
-  patterns=$(sed -n 's/^paths: *\[\(.*\)\]/\1/p' "$card" | tr ',' '\n')
+  patterns=$(sed -n '/^---$/,/^---$/{ s/^paths: *\[\(.*\)\]/\1/p }' "$card" | tr ',' '\n')
   stale=""
   while IFS= read -r p; do
     p="${p# }"; p="${p% }"

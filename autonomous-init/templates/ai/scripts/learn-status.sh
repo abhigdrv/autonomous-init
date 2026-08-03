@@ -19,6 +19,7 @@ fi
 
 echo "top-level coverage:"
 for d in */; do
+  [ -d "$d" ] || continue
   d="${d%/}"
   case "$d" in node_modules|dist|build|coverage) continue ;; esac
   if grep -qs "$d" "$CARDS"/*.md 2>/dev/null; then

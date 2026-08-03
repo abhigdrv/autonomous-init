@@ -24,8 +24,11 @@ function test(name, fn) {
   }
 }
 
+const tmpdirs = [];
 function tmpdir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'autoinit-'));
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'autoinit-'));
+  tmpdirs.push(d);
+  return d;
 }
 
 function run(args, cwd) {
@@ -217,6 +220,22 @@ test('upgrade with no .ai/ behaves as init', () => {
   assert.ok(fs.existsSync(path.join(dir, 'CLAUDE.md')));
 });
 
+test('--modes lists learner mode', () => {
+  const out = run(['--modes'], tmpdir());
+  assert.ok(out.includes('learner'), out);
+});
+
 // ── Summary ──────────────────────────────────────────────────────────────────
 console.log(`\n${count - failures}/${count} passed`);
+
+for (const d of tmpdirs) {
+  try {
+    if (typeof fs.rmSync === 'function') {
+      fs.rmSync(d, { recursive: true, force: true });
+    } else {
+      fs.rmdirSync(d, { recursive: true });
+    }
+  } catch (_) { /* best-effort cleanup */ }
+}
+
 if (failures) process.exit(1);
