@@ -46,8 +46,10 @@ const MODES = [
   'planner',
 ];
 
-// Entries that should be added to .gitignore when it exists
-const GITIGNORE_ENTRIES = ['.ai/', 'CLAUDE.md', '.claudeignore'];
+// Machine-local state only. Everything else under .ai/ is knowledge and MUST be committed.
+const GITIGNORE_ENTRIES = ['.ai/state/active_context.md', '.ai/state/last_run.md'];
+// What v1 wrongly ignored — removed by `upgrade --fix-gitignore`.
+const LEGACY_GITIGNORE_ENTRIES = ['.ai/', 'CLAUDE.md', '.claudeignore'];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function writeFile(relPath, content, { force, dryRun }) {

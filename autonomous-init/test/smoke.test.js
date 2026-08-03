@@ -81,6 +81,18 @@ test('re-run without --force skips existing files', () => {
   assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), 'USER EDIT');
 });
 
+test('gitignore gets only machine-local state entries', () => {
+  const dir = tmpdir();
+  fs.writeFileSync(path.join(dir, '.gitignore'), 'node_modules/\n');
+  run([], dir);
+  const gi = fs.readFileSync(path.join(dir, '.gitignore'), 'utf8');
+  assert.ok(gi.includes('.ai/state/active_context.md'), 'missing active_context entry');
+  assert.ok(gi.includes('.ai/state/last_run.md'), 'missing last_run entry');
+  const lines = gi.split('\n').map(l => l.trim());
+  assert.ok(!lines.includes('.ai/'), '.ai/ must NOT be gitignored — knowledge is committed');
+  assert.ok(!lines.includes('CLAUDE.md'), 'CLAUDE.md must NOT be gitignored');
+});
+
 // ── Summary ──────────────────────────────────────────────────────────────────
 console.log(`\n${count - failures}/${count} passed`);
 if (failures) process.exit(1);
