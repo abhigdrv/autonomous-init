@@ -156,6 +156,27 @@ test('stale.sh reports up-to-date when nothing changed', () => {
   assert.ok(out.includes('up to date'), out);
 });
 
+test('stale.sh matches path segments, not raw prefixes', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  fs.mkdirSync(path.join(dir, 'src/auth'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'src/authorization'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/auth/login.js'), 'x');
+  fs.writeFileSync(path.join(dir, 'src/authorization/other.js'), 'x');
+  fs.writeFileSync(path.join(dir, '.ai/knowledge/codebase/auth.md'),
+    '---\npaths: [src/auth/**]\nlearned_at: x\nconfidence: high\n---\n# Auth\n');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'learned state']);
+  const sha = g(['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(dir, '.ai/state/learn.json'), `{"commit": "${sha}"}`);
+  // change a file in an unrelated sibling directory whose name shares a prefix
+  fs.writeFileSync(path.join(dir, 'src/authorization/other.js'), 'changed');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'changes']);
+  const out = execFileSync('bash', ['.ai/scripts/stale.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(!out.includes('stale: .ai/knowledge/codebase/auth.md'), out);
+  assert.ok(out.includes('unmapped: src/authorization/other.js'), out);
+});
+
 test('learn-status.sh reports card count and last learn', () => {
   const dir = tmpdir();
   const g = gitRepo(dir);

@@ -35,9 +35,9 @@ for card in "$CARDS"/*.md; do
   while IFS= read -r p; do
     p="${p# }"; p="${p% }"
     [ -z "$p" ] && continue
-    p="${p%/\*\*}"; p="${p%\*}"
+    p="${p%/\*\*}"; p="${p%\*}"; p="${p%/}"
     while IFS= read -r f; do
-      case "$f" in "$p"*) stale=1; MAPPED["$f"]=1 ;; esac
+      case "$f" in "$p"|"$p"/*) stale=1; MAPPED["$f"]=1 ;; esac
     done <<EOF2
 $CHANGED
 EOF2
