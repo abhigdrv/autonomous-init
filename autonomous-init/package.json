@@ -6,6 +6,9 @@
   "bin": {
     "autonomous-init": "index.js"
   },
+  "scripts": {
+    "test": "node test/smoke.test.js"
+  },
   "files": [
     "index.js",
     "README.md"
