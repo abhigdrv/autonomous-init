@@ -93,6 +93,21 @@ test('gitignore gets only machine-local state entries', () => {
   assert.ok(!lines.includes('CLAUDE.md'), 'CLAUDE.md must NOT be gitignored');
 });
 
+test('init scaffolds v2 knowledge layer', () => {
+  const dir = tmpdir();
+  run([], dir);
+  for (const f of ['.ai/index.md', '.ai/knowledge/codebase/_map.md', '.ai/knowledge/answers.md', '.ai/modes/learner.md']) {
+    assert.ok(fs.existsSync(path.join(dir, f)), `missing ${f}`);
+  }
+  const claudeMd = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
+  assert.ok(claudeMd.includes('Read Protocol'), 'CLAUDE.md missing Read Protocol');
+  assert.ok(claudeMd.includes('Learn Protocol'), 'CLAUDE.md missing Learn Protocol');
+  assert.ok(claudeMd.includes('.ai/index.md'), 'CLAUDE.md must boot from .ai/index.md');
+  const learner = fs.readFileSync(path.join(dir, '.ai/modes/learner.md'), 'utf8');
+  assert.ok(learner.includes('learn.json'), 'learner mode must define learn.json');
+  assert.ok(learner.includes('paths:'), 'learner mode must define card frontmatter');
+});
+
 // ── Summary ──────────────────────────────────────────────────────────────────
 console.log(`\n${count - failures}/${count} passed`);
 if (failures) process.exit(1);
