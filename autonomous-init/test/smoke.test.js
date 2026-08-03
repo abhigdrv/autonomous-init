@@ -108,6 +108,64 @@ test('init scaffolds v2 knowledge layer', () => {
   assert.ok(learner.includes('paths:'), 'learner mode must define card frontmatter');
 });
 
+function gitRepo(dir) {
+  const g = (cmd) => execFileSync('git', cmd, { cwd: dir, encoding: 'utf8' }).trim();
+  g(['init', '-q']);
+  g(['config', 'user.email', 'test@test.local']);
+  g(['config', 'user.name', 'Test']);
+  return g;
+}
+
+test('stale.sh reports not-learned when learn.json is missing', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  g(['add', '-A']); g(['commit', '-q', '-m', 'init']);
+  const out = execFileSync('bash', ['.ai/scripts/stale.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(out.includes('not learned yet'), out);
+});
+
+test('stale.sh flags cards whose paths changed and reports unmapped files', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  fs.mkdirSync(path.join(dir, 'src/auth'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/auth/login.js'), 'x');
+  fs.writeFileSync(path.join(dir, '.ai/knowledge/codebase/auth.md'),
+    '---\npaths: [src/auth/**]\nlearned_at: x\nconfidence: high\n---\n# Auth\n');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'learned state']);
+  const sha = g(['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(dir, '.ai/state/learn.json'), `{"commit": "${sha}"}`);
+  // change a mapped file and an unmapped file, commit
+  fs.writeFileSync(path.join(dir, 'src/auth/login.js'), 'changed');
+  fs.writeFileSync(path.join(dir, 'orphan.js'), 'y');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'changes']);
+  const out = execFileSync('bash', ['.ai/scripts/stale.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(out.includes('stale: .ai/knowledge/codebase/auth.md'), out);
+  assert.ok(out.includes('unmapped: orphan.js'), out);
+});
+
+test('stale.sh reports up-to-date when nothing changed', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  g(['add', '-A']); g(['commit', '-q', '-m', 'init']);
+  const sha = g(['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(dir, '.ai/state/learn.json'), `{"commit": "${sha}"}`);
+  const out = execFileSync('bash', ['.ai/scripts/stale.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(out.includes('up to date'), out);
+});
+
+test('learn-status.sh reports card count and last learn', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  g(['add', '-A']); g(['commit', '-q', '-m', 'init']);
+  const out = execFileSync('bash', ['.ai/scripts/learn-status.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(out.includes('cards: 0'), out);
+  assert.ok(out.includes('last learn: never'), out);
+});
+
 // ── Summary ──────────────────────────────────────────────────────────────────
 console.log(`\n${count - failures}/${count} passed`);
 if (failures) process.exit(1);
