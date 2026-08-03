@@ -38,6 +38,49 @@ test('--version matches package.json', () => {
   assert.strictEqual(run(['--version'], tmpdir()).trim(), pkg.version);
 });
 
+test('init scaffolds the v1 file set', () => {
+  const dir = tmpdir();
+  run([], dir);
+  const expect = [
+    'CLAUDE.md', '.claudeignore',
+    '.ai/core/project_summary.md', '.ai/core/architecture.md', '.ai/core/conventions.md',
+    '.ai/knowledge/decisions.md', '.ai/knowledge/glossary.md',
+    '.ai/state/active_context.md', '.ai/state/tasks.md', '.ai/state/bugs.md',
+    '.ai/state/plan.md', '.ai/state/last_run.md',
+    '.ai/modes/overlord.md', '.ai/modes/architect.md', '.ai/modes/reviewer.md',
+    '.ai/modes/debugger.md', '.ai/modes/planner.md',
+    '.ai/scripts/auto-start.sh', '.ai/scripts/detect-mode.sh', '.ai/scripts/select-task.sh',
+    '.ai/scripts/build-context.sh', '.ai/scripts/commit-and-advance.sh',
+  ];
+  for (const f of expect) {
+    assert.ok(fs.existsSync(path.join(dir, f)), `missing ${f}`);
+  }
+});
+
+test('scripts are path-safe (cd to repo root)', () => {
+  const dir = tmpdir();
+  run([], dir);
+  const s = fs.readFileSync(path.join(dir, '.ai/scripts/detect-mode.sh'), 'utf8');
+  assert.ok(s.includes('git rev-parse --show-toplevel'), 'missing repo-root cd');
+});
+
+test('--dry-run writes nothing', () => {
+  const dir = tmpdir();
+  const out = run(['--dry-run'], dir);
+  assert.ok(out.includes('[create]'));
+  assert.ok(!fs.existsSync(path.join(dir, 'CLAUDE.md')));
+  assert.ok(!fs.existsSync(path.join(dir, '.ai')));
+});
+
+test('re-run without --force skips existing files', () => {
+  const dir = tmpdir();
+  run([], dir);
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), 'USER EDIT');
+  const out = run([], dir);
+  assert.ok(out.includes('skipped'), 'expected skip notice');
+  assert.strictEqual(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8'), 'USER EDIT');
+});
+
 // ── Summary ──────────────────────────────────────────────────────────────────
 console.log(`\n${count - failures}/${count} passed`);
 if (failures) process.exit(1);
