@@ -1,7 +1,7 @@
 {
   "name": "autonomous-init",
-  "version": "1.1.1",
-  "description": "CLI to initialize an autonomous AI OS project structure with CLAUDE.md and .ai/ modes",
+  "version": "2.0.0",
+  "description": "CLI to initialize an agent OS: CLAUDE.md protocols, committed .ai/ knowledge layer with autonomous codebase learning, modes, and git-driven staleness detection",
   "main": "index.js",
   "bin": {
     "autonomous-init": "index.js"
