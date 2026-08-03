@@ -1,16 +1,21 @@
 # autonomous-init
 
-CLI that scaffolds an **agent OS** into a repo: boot/read/learn protocols in `CLAUDE.md`, a committed knowledge layer under `.ai/`, role-specific modes, and bookkeeping scripts that keep the agent's understanding of the codebase current as the code changes.
+CLI that scaffolds an **agent OS** into a repo: boot/read/learn protocols in `AGENTS.md`, a committed knowledge layer under `.ai/`, role-specific modes, and bookkeeping scripts that keep the agent's understanding of the codebase current as the code changes.
 
 ## What it is
 
-Running it drops a `CLAUDE.md` into your repo that tells any Claude Code session how to start a session, how to answer questions about the codebase, and how to keep what it knows up to date:
+Running it drops an `AGENTS.md` into your repo that tells any AI coding agent how to start a session, how to answer questions about the codebase, and how to keep what it knows up to date:
 
 - **Boot protocol** — read `.ai/index.md` first, load `.ai/state/active_context.md` if present, and never scan the repo speculatively.
 - **Read protocol** — check `.ai/knowledge/` for an answer before opening source files; if a card is missing, stale, or low-confidence, read the code, answer, and update the card in the same turn.
 - **Learn protocol** — a one-time bootstrap session maps the codebase into knowledge cards; `.ai/scripts/stale.sh` flags cards whose source files changed since they were last verified.
+- **File size protocol** — no `.ai/` markdown file may exceed 200 lines; when one nears the cap, its bulk entries shard into a subdirectory and the main file becomes an index over the shards. `learn-status.sh` reports any file over the cap.
 
 Everything the agent learns is written to `.ai/knowledge/` as markdown cards and committed to the repo like any other source file — it's part of the project, not a personal cache.
+
+## Works with any agent
+
+The protocols live in `AGENTS.md` — the cross-tool standard file read by Codex, Cursor, Gemini CLI, and most other AI coding agents. The scaffolded `CLAUDE.md` is a thin pointer that imports `AGENTS.md` for Claude Code. One knowledge layer, every agent: cards written by a Claude Code session are read by a Codex session and vice versa, because the knowledge is plain committed markdown, not tool-specific state.
 
 ## Why
 
@@ -58,7 +63,8 @@ v1 projects sometimes gitignored `.ai/` entirely, which is wrong for v2 — `.ai
 ## What it creates
 
 ```
-CLAUDE.md                          ← boot/read/learn protocols
+AGENTS.md                          ← boot/read/learn/file-size protocols (cross-agent standard)
+CLAUDE.md                          ← thin pointer importing AGENTS.md for Claude Code
 .claudeignore
 .ai/
   index.md                         ← map of everything known about the project
@@ -69,8 +75,8 @@ CLAUDE.md                          ← boot/read/learn protocols
   knowledge/
     codebase/
       _map.md                      ← one row per knowledge card
-    answers.md                     ← cached Q&A
-    decisions.md
+    answers.md                     ← cached Q&A (shards into answers/ past 200 lines)
+    decisions.md                   ← shards into decisions/ past 200 lines
     glossary.md
   state/
     active_context.md              ← machine-local, gitignored

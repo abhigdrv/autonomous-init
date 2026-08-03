@@ -1,5 +1,8 @@
 # Tasks
 
+<!-- When this file exceeds 200 lines: move done/old backlog items into
+     .ai/state/tasks/archive.md and keep one index line here (see AGENTS.md File Size Protocol). -->
+
 ## CURRENT TASK
 ID: 001
 Title: Setup project

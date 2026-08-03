@@ -45,7 +45,7 @@ test('init scaffolds the v1 file set', () => {
   const dir = tmpdir();
   run([], dir);
   const expect = [
-    'CLAUDE.md', '.claudeignore',
+    'CLAUDE.md', 'AGENTS.md', '.claudeignore',
     '.ai/core/project_summary.md', '.ai/core/architecture.md', '.ai/core/conventions.md',
     '.ai/knowledge/decisions.md', '.ai/knowledge/glossary.md',
     '.ai/state/active_context.md', '.ai/state/tasks.md', '.ai/state/bugs.md',
@@ -102,13 +102,34 @@ test('init scaffolds v2 knowledge layer', () => {
   for (const f of ['.ai/index.md', '.ai/knowledge/codebase/_map.md', '.ai/knowledge/answers.md', '.ai/modes/learner.md']) {
     assert.ok(fs.existsSync(path.join(dir, f)), `missing ${f}`);
   }
-  const claudeMd = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
-  assert.ok(claudeMd.includes('Read Protocol'), 'CLAUDE.md missing Read Protocol');
-  assert.ok(claudeMd.includes('Learn Protocol'), 'CLAUDE.md missing Learn Protocol');
-  assert.ok(claudeMd.includes('.ai/index.md'), 'CLAUDE.md must boot from .ai/index.md');
+  const agentsMd = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+  assert.ok(agentsMd.includes('Read Protocol'), 'AGENTS.md missing Read Protocol');
+  assert.ok(agentsMd.includes('Learn Protocol'), 'AGENTS.md missing Learn Protocol');
+  assert.ok(agentsMd.includes('.ai/index.md'), 'AGENTS.md must boot from .ai/index.md');
   const learner = fs.readFileSync(path.join(dir, '.ai/modes/learner.md'), 'utf8');
   assert.ok(learner.includes('learn.json'), 'learner mode must define learn.json');
   assert.ok(learner.includes('paths:'), 'learner mode must define card frontmatter');
+});
+
+test('AGENTS.md is the brain; CLAUDE.md points at it', () => {
+  const dir = tmpdir();
+  run([], dir);
+  const agentsMd = fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8');
+  assert.ok(agentsMd.includes('File Size Protocol'), 'AGENTS.md missing File Size Protocol');
+  const claudeMd = fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8');
+  assert.ok(claudeMd.includes('AGENTS.md'), 'CLAUDE.md must reference AGENTS.md');
+  assert.ok(claudeMd.split('\n').length <= 10, 'CLAUDE.md must stay a thin pointer');
+});
+
+test('growing templates carry sharding notes', () => {
+  const dir = tmpdir();
+  run([], dir);
+  const answers = fs.readFileSync(path.join(dir, '.ai/knowledge/answers.md'), 'utf8');
+  assert.ok(answers.includes('.ai/knowledge/answers/'), 'answers.md missing shard target');
+  const decisions = fs.readFileSync(path.join(dir, '.ai/knowledge/decisions.md'), 'utf8');
+  assert.ok(decisions.includes('.ai/knowledge/decisions/'), 'decisions.md missing shard target');
+  const tasks = fs.readFileSync(path.join(dir, '.ai/state/tasks.md'), 'utf8');
+  assert.ok(tasks.includes('.ai/state/tasks/archive.md'), 'tasks.md missing shard target');
 });
 
 function gitRepo(dir) {
@@ -178,6 +199,38 @@ test('stale.sh matches path segments, not raw prefixes', () => {
   const out = execFileSync('bash', ['.ai/scripts/stale.sh'], { cwd: dir, encoding: 'utf8' });
   assert.ok(!out.includes('stale: .ai/knowledge/codebase/auth.md'), out);
   assert.ok(out.includes('unmapped: src/authorization/other.js'), out);
+});
+
+test('stale.sh ignores paths-shaped lines after the frontmatter block', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  fs.mkdirSync(path.join(dir, 'src/auth'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'src/other'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'src/auth/login.js'), 'x');
+  fs.writeFileSync(path.join(dir, 'src/other/util.js'), 'x');
+  // card body contains a horizontal rule followed by a paths:-shaped example line
+  fs.writeFileSync(path.join(dir, '.ai/knowledge/codebase/auth.md'),
+    '---\npaths: [src/auth/**]\nlearned_at: x\nconfidence: high\n---\n# Auth\nbody text\n\n---\n\npaths: [src/other/**]\nmore body text\n');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'learned state']);
+  const sha = g(['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(dir, '.ai/state/learn.json'), `{"commit": "${sha}"}`);
+  fs.writeFileSync(path.join(dir, 'src/other/util.js'), 'changed');
+  g(['add', '-A']); g(['commit', '-q', '-m', 'changes']);
+  const out = execFileSync('bash', ['.ai/scripts/stale.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(!out.includes('stale: .ai/knowledge/codebase/auth.md'), out);
+  assert.ok(out.includes('unmapped: src/other/util.js'), out);
+});
+
+test('learn-status.sh reports oversized .ai markdown files', () => {
+  const dir = tmpdir();
+  const g = gitRepo(dir);
+  run([], dir);
+  const big = new Array(220).fill('line of accumulated knowledge').join('\n') + '\n';
+  fs.writeFileSync(path.join(dir, '.ai/knowledge/answers.md'), big);
+  g(['add', '-A']); g(['commit', '-q', '-m', 'init']);
+  const out = execFileSync('bash', ['.ai/scripts/learn-status.sh'], { cwd: dir, encoding: 'utf8' });
+  assert.ok(/oversized: \.ai\/knowledge\/answers\.md \(\d+ lines\)/.test(out), out);
 });
 
 test('learn-status.sh reports card count and last learn', () => {

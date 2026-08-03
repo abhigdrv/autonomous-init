@@ -29,4 +29,10 @@ for d in */; do
   fi
 done
 
+# File Size Protocol (see AGENTS.md): flag .ai markdown files over the 200-line cap.
+find .ai -name '*.md' 2>/dev/null | sort | while IFS= read -r f; do
+  lines=$(wc -l < "$f")
+  [ "$lines" -gt 200 ] && echo "oversized: $f ($lines lines)"
+done
+
 exit 0

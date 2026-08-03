@@ -30,7 +30,9 @@ declare -A MAPPED
 for card in "$CARDS"/*.md; do
   [ -e "$card" ] || continue
   case "$card" in */_map.md) continue ;; esac
-  patterns=$(sed -n '/^---$/,/^---$/{ s/^paths: *\[\(.*\)\]/\1/p }' "$card" | tr ',' '\n')
+  # Extract paths: [...] from the frontmatter ONLY — awk exits at the second ---,
+  # so a horizontal rule or paths:-shaped line in the card body can never leak in.
+  patterns=$(awk '/^---$/ { n++; if (n >= 2) exit; next } n == 1 && sub(/^paths: *\[/, "") { sub(/\].*/, ""); print }' "$card" | tr ',' '\n')
   stale=""
   while IFS= read -r p; do
     p="${p# }"; p="${p% }"
